@@ -1,100 +1,89 @@
-import pandas as pd
+"""Feature engineering for next-day direction prediction.
+
+Every feature on row t is built only from prices and volume up to and
+including day t. The target on row t is whether the close on day t+1 is
+higher than the close on day t.
+"""
+
 import numpy as np
-from ta.momentum import RSIIndicator
-from src.data_loader import load_stock
 
-def add_features(df):
-    import numpy as np
+# The columns the models are trained on.
+FEATURES = [
+    "return",
+    "rsi",
+    "vol_z",
+    "mom_3",
+    "mom_10",
+    "trend_10",
+    "vol_ratio",
+    "vol_surge",
+    "pos_in_range",
+]
 
-    # Existing features (keep yours)
-    df['return'] = df['Close'].pct_change()
-    df['return_5d'] = df['Close'].pct_change(5)
-
-    df['ma_5'] = df['Close'].rolling(5).mean()
-
-    # --- NEW FEATURES ---
-
-    # Momentum (cleaner than return_5d)
-    df['momentum'] = df['Close'] / df['Close'].shift(5) - 1
-
-    # Rolling position (range-based signal)
-    df['roll_max_10'] = df['Close'].rolling(10).max()
-    df['roll_min_10'] = df['Close'].rolling(10).min()
-    df['pos_in_range'] = (
-        (df['Close'] - df['roll_min_10']) /
-        (df['roll_max_10'] - df['roll_min_10'])
-    )
-
-    # Volume signal
-    df['vol_ma5'] = df['Volume'].rolling(5).mean()
-    df['vol_ratio'] = df['Volume'] / df['vol_ma5']
-
-    # Volatility
-    df['volatility'] = df['return'].rolling(5).std()
-    df['volatility_change'] = df['volatility'].pct_change()
-
-    # Target (keep yours)
-    df['target'] = (df['return'].shift(-1) > 0).astype(int)
-
-    df['rsi'] = compute_rsi(df['Close'])
-
-    df['volatility'] = df['return'].rolling(5).std()
-    df['vol_z'] = (df['volatility'] - df['volatility'].rolling(20).mean()) / df['volatility'].rolling(20).std()
-
-    #Price-Based
-    df['trend_10'] = df['Close'] / df['Close'].rolling(10).mean() - 1
-    df['trend_20'] = df['Close'] / df['Close'].rolling(20).mean() - 1
-
-    df['high_10'] = df['Close'].rolling(10).max()
-    df['low_10'] = df['Close'].rolling(10).min()
-
-    df['breakout_up'] = (df['Close'] > df['high_10'].shift(1)).astype(int)
-    df['breakout_down'] = (df['Close'] < df['low_10'].shift(1)).astype(int)
-
-    #Volatility Structure
-    df['dist_ma20'] = df['Close'] - df['Close'].rolling(20).mean()
-
-    df['vol_5'] = df['return'].rolling(5).std()
-    df['vol_20'] = df['return'].rolling(20).std()
-    df['vol_ratio'] = df['vol_5'] / df['vol_20']
-
-    df['vol_spike'] = (df['vol_5'] > df['vol_20']).astype(int)
-
-    #Volume-Based
-    df['vol_ma10'] = df['Volume'].rolling(10).mean()
-    df['vol_surge'] = df['Volume'] / df['vol_ma10']
-
-    df['price_vol'] = df['return'] * df['vol_surge']
-
-    #Momentum
-    df['mom_3'] = df['Close'] / df['Close'].shift(3) - 1
-    df['mom_10'] = df['Close'] / df['Close'].shift(10) - 1 
-
-    # Final cleanup
-    df = df.dropna()
-
-    return df
 
 def compute_rsi(series, period=14):
+    """Wilder's RSI."""
     delta = series.diff()
     gain = delta.clip(lower=0)
     loss = -delta.clip(upper=0)
 
-    avg_gain = gain.ewm(alpha=1/period, min_periods=period).mean()
-    avg_loss = loss.ewm(alpha=1/period, min_periods=period).mean()
+    avg_gain = gain.ewm(alpha=1 / period, min_periods=period).mean()
+    avg_loss = loss.ewm(alpha=1 / period, min_periods=period).mean()
 
     rs = avg_gain / avg_loss
-    rsi = 100 - (100 / (1 + rs))
-    return rsi
-
-def save_processed(df):
-    df.to_csv('data/processed/features.csv', index=True)
-    print("Processed features saved to data/processed/features.csv")
+    return 100 - (100 / (1 + rs))
 
 
+def add_features(df):
+    """Return a new frame with the feature columns and the target added.
 
-if __name__ == "__main__":
-    amzn = load_stock("AMZN")
-    spy = load_stock("SPY")
-    df = add_features(amzn, spy, threshold=0.002)  # optional: lower threshold to keep more rows
-    save_processed(df)
+    The input is not modified. Rows that cannot be used are dropped: the
+    warm-up rows whose rolling windows are incomplete, rows where a feature
+    is undefined (for example a flat 10-day range), and the final row, whose
+    next-day direction is not known yet.
+    """
+    df = df.copy()
+    close = df["Close"]
+    volume = df["Volume"]
+
+    df["return"] = close.pct_change()
+
+    # Momentum
+    df["mom_3"] = close / close.shift(3) - 1
+    df["mom_10"] = close / close.shift(10) - 1
+    df["rsi"] = compute_rsi(close)
+
+    # Trend: distance from the 10-day average
+    df["trend_10"] = close / close.rolling(10).mean() - 1
+
+    # Where the close sits inside its 10-day range (0 = low, 1 = high)
+    roll_max = close.rolling(10).max()
+    roll_min = close.rolling(10).min()
+    df["pos_in_range"] = (close - roll_min) / (roll_max - roll_min)
+
+    # Volatility: short vs long, and how unusual the short one is
+    vol_5 = df["return"].rolling(5).std()
+    vol_20 = df["return"].rolling(20).std()
+    df["vol_ratio"] = vol_5 / vol_20
+    df["vol_z"] = (vol_5 - vol_5.rolling(20).mean()) / vol_5.rolling(20).std()
+
+    # Volume relative to its 10-day average
+    df["vol_surge"] = volume / volume.rolling(10).mean()
+
+    # Target: 1 if tomorrow closes higher. The last row has no tomorrow, so it
+    # stays NaN and is dropped below instead of being silently labelled "down".
+    next_return = df["return"].shift(-1)
+    df["target"] = (next_return > 0).astype(float).where(next_return.notna())
+
+    # Guard: a ratio whose denominator rounds to zero gives inf, which
+    # dropna() alone would keep and the tree models would reject.
+    df = df.replace([np.inf, -np.inf], np.nan)
+    df = df.dropna(subset=FEATURES + ["target"]).reset_index(drop=True)
+    df["target"] = df["target"].astype(int)
+
+    return df
+
+
+def save_processed(df, path):
+    """Write a processed feature frame to CSV."""
+    df.to_csv(path, index=False)

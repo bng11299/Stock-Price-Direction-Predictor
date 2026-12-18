@@ -1,0 +1,2 @@
+role,id,months,mean,t,p,share_positive,validation_t,confirmed
+reference,sell_all,31.0,-0.07647545526022267,-1.8914262543227318,0.08875,0.4838709677419355,-1.8838829218490063,reference
