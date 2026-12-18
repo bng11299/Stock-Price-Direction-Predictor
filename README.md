@@ -1,17 +1,89 @@
 # Stock-Price-Direction-Predictor
 
-Can a model trained on a stock's past prices and volume predict whether it closes
-higher or lower tomorrow? This project tests four models on ten large US stocks,
-2010–2023.
+Can anything predict whether a large US stock will beat the others, well enough to
+trade on? This repository runs four searches for such a signal, each adding a
+different kind of information: past prices, earnings announcements, news
+headlines and option prices. Each search fixed its candidates and pass mark in code
+before seeing any result, and scored them once on data it had not looked at.
 
-**Short answer: no.** On days the models had never seen, none of them does better
-on average than always guessing whichever direction was more common in the past.
+**All four came back null.** The best candidates looked real on the years they
+were chosen on and failed on the years that came after. The one thing that could
+be predicted, how far a stock will move but not which way, is already in option
+prices.
 
-## Results
+A null result is only worth something if the search could have found a real
+signal and would not have invented a false one. Most of the code here exists to
+show that it could and would not: see [How the searches were guarded](#how-the-searches-were-guarded).
 
-Accuracy on the last 20% of trading days (700 days per stock), which no model saw
-during training. *Baseline* is the score from always predicting whichever direction
-was more common in the training period ("up" for every stock here except XOM).
+## The four searches
+
+143 large US companies, 2005 to October 2026. Candidates were compared on
+2019–2023 (*validation*) and the survivors scored once on 2024–October 2026 (the
+*holdout*), unless noted: the headline data ends in November 2023, so search 3
+compared on 2019–2021 and tested on 2022–November 2023. *t* is how many standard errors a result lies from zero;
+the bar on the holdout was 2.58 or higher, raised as more results were scored on it.
+
+| # | Information added | Best candidate | Validation | Out of sample | Result |
+|---|---|---|---|---|---|
+| 1 | Prices and volume: 56 candidates (9 targets, 3 feature sets, logistic, boosting, LSTM) | Beats the day's median stock | +0.76 points accuracy, t = 4.1 | +0.02 points, t = 0.1 | Null |
+| 2 | Earnings announcement times from SEC filings: 18 candidates | Daily model with earnings inputs | +0.78 points, t = 4.3 | +0.18 points, t = 0.8 | Null |
+| 3 | Tone of 407,177 news headlines (FinBERT): 13 candidates | More positive news than the median stock | +0.88 points, t = 2.5 | +0.68 points, t = 2.2 (2022–Nov 2023) | Null, below the bar |
+| 4 | Real option quotes at bid and ask, 90 months: 5 candidates | Sell every straddle (reference) | −10.0% of premium a month, t = −1.9 | −7.7% a month, t = −1.9 | Null, and loses money |
+
+What each one showed:
+
+1. **Prices.** The best of 56 candidates was right 51.1% of the time against a
+   50.4% baseline, positive in every validation year, and then scored 50.4% against
+   50.4% on the holdout. That is what the best of many tries usually does. The
+   only thing that held up was whether tomorrow's move will be *larger than
+   usual* (+6.9 points, then +4.9, t = 5.7), which says nothing about direction.
+2. **Earnings.** The textbook idea, that a stock keeps drifting the way it moved
+   on its earnings day, was there in 2006–2009 (+14 bp the next day, t = 2.7) and
+   faded to +5 bp (t = 1.3) by 2019–2023. Prices now take the news in on the day.
+3. **Headlines.** The plain rule was right slightly more often than not in both
+   periods, never by enough to pass, and worth about 1 bp a trade before costs of
+   several times that.
+4. **Options.** Neither volatility forecast knew anything the option prices did
+   not (information t = −0.9 and −1.3). The gap between buying and selling a
+   straddle was about 10% of its price, and every strategy lost roughly that.
+
+Taken at face value anyway, the largest unconfirmed edges were 1 to 8 bp a day
+before costs, against an estimated 2.4 to 12 bp a day to trade them. Nothing here
+is a basis for trading, and none of it is investment advice.
+
+Full method, numbers and limits for each search: [research/README.md](research/README.md).
+
+## How the searches were guarded
+
+- **Fixed before looking.** Each search's candidates, the rule for which go
+  forward, and the pass marks were written in code before any result was seen;
+  from the second search on, they were also reviewed independently first. In the
+  first search, two holdout candidates were added after the validation results but
+  before any holdout data was loaded. The validation bar was 3 because many
+  candidates were tried; the holdout bar was raised each time another result was
+  scored on it.
+- **Holdout cut at load time and scored once.** Holdout prices were removed when
+  the data was loaded, for the whole search. From the second search on, the
+  scoring scripts refuse to score the holdout a second time.
+- **No look-ahead.** Tests alter future prices and check that no feature changes;
+  check that training answers never reach into the year being predicted; and spy
+  on model fitting to confirm it sees training rows only.
+- **A fake market.** The models and rules of every search are run on random data
+  where no signal exists by construction, and must find nothing there.
+- **Checks that the data is what it claims.** Stocks moved 1.96 times their usual
+  amount on the recorded earnings days, against 0.53 on ordinary days. About
+  6,000 headlines that state their own date matched it through November 2023
+  (December 2023 did not, and was dropped). A checksum caught a
+  resumed download that had silently lost 75,688 headlines. Option quotes implied
+  each day's closing price to within 0.20%.
+- **Tests that are tested.** 504 automated tests. During development, bugs were
+  injected deliberately to confirm the tests catch them; all 73 were caught.
+
+## Where it started
+
+The repository began with a narrower question: can a model trained on one stock's
+past prices and volume predict whether it closes higher tomorrow? Four models on
+ten stocks, 2010–2023, each scored on its last 700 trading days:
 
 | Ticker | Baseline | Logistic | Boosting | XGBoost | LSTM |
 |--------|---------:|---------:|---------:|--------:|-----:|
@@ -27,48 +99,25 @@ was more common in the training period ("up" for every stock here except XOM).
 | NVDA | 0.531 | 0.497 | 0.493 | 0.480 | 0.480 |
 | **Mean** | **0.519** | **0.507** | **0.509** | **0.499** | **0.500** |
 
-With 700 test days, a coin flip scores between 0.463 and 0.537 about 95% of the
-time. Of the 40 model scores above, 38 fall inside that range and two fall outside
-(one high, one low), which is what 40 coin flips would be expected to produce. The
-baseline averages 0.519 because these stocks rose on slightly more than half of all
-days.
+*Baseline* always predicts the direction that was more common in training. With
+700 test days a coin flip lands between 0.463 and 0.537 about 95% of the time; 38
+of the 40 model scores do, which is what 40 coin flips would produce. That result
+is what prompted the four wider searches above.
 
-Prices come from Yahoo Finance and are adjusted for splits and dividends. Yahoo
-revises adjusted prices over time, so a fresh download can shift these numbers in
-the third decimal place.
+The models use nine features from each day's price and volume (returns, momentum,
+RSI, range position, volatility, relative volume), are trained on the first 80% of
+days and scored on the last 20%, split by date and never shuffled. Prices are
+Yahoo Finance, adjusted for splits and dividends; Yahoo revises these over time,
+so a fresh download can shift the numbers in the third decimal.
 
-## Does any variation work?
+## Repository
 
-A follow-up search tried 56 variations on 143 stocks: other definitions of
-direction (beating the market, overnight, intraday, 5- and 20-day), 83 features,
-and pooled models, with 2024–October 2026 held back and scored once at the end.
-The best candidate looked real for five years (51.1% against a 50.4% baseline) and
-then scored level with the baseline on the held-back years. No direction target
-held up. The only thing that did was predicting whether tomorrow's move will be
-larger than usual, which says nothing about its direction.
-
-A second search added earnings announcement dates from SEC filings, the first
-input that is not a price. It asked whether a stock keeps moving the way it moved
-on its earnings day. Eighteen variations were tried and none held up. The drift
-shows in the older data (about +0.14% the next day in 2006–2009) and shrinks
-steadily to an amount that cannot be told from zero by 2019–2023.
-
-A third search scored the tone of 407,000 news headlines and asked whether
-stocks with more positive headlines do better in the next session. The plain
-rule was right slightly more often than not in both periods it was scored on
-(50.5% and 50.7%), which is under the bar set for it beforehand, and worth about
-0.01% per trade before costs of several times that.
-
-A fourth search used real option quotes to ask whether the one predictable
-thing, how far a stock will move, can be traded. It cannot. Option prices
-already contained that prediction, and the gap between buying and selling
-prices (about 10% of an option's price) made every strategy lose money.
-
-None of this is a basis for trading: no direction was confirmed, the size of the
-move is already priced in, and the largest unconfirmed effects are about the size
-of what it costs to trade them.
-
-Details and numbers are in [research/README.md](research/README.md).
+| Path | What it is |
+|---|---|
+| `main.py`, `src/` | The original ten-stock experiment |
+| `research/` | The four searches; [research/README.md](research/README.md) has methods and results |
+| `results/metrics/`, `results/research/` | Summary results (raw data is downloaded, not stored) |
+| `tests/` | The test suite |
 
 ## Run it
 
@@ -80,44 +129,33 @@ python -m venv .venv
 .\.venv\Scripts\python.exe main.py
 ```
 
-The first run downloads prices into `data/raw/`; later runs reuse them and work
-offline. Results are written to `results/metrics/all_results.csv`.
+The first run downloads prices into `data/raw/`; later runs work offline. Results go
+to `results/metrics/all_results.csv`.
 
 ```powershell
 .\.venv\Scripts\python.exe main.py --tickers AAPL MSFT --epochs 5   # a subset, faster
 .\.venv\Scripts\python.exe main.py --refresh                        # re-download prices
 ```
 
-## How it works
-
-1. **Data** (`src/data_loader.py`): daily prices per ticker, validated and cached.
-2. **Features** (`src/features.py`): nine signals computed from each day's closing
-   price and volume and the days before it: one-day return, 3- and 10-day momentum,
-   RSI, distance from the 10-day average, position in the 10-day range, short- vs
-   long-term volatility, and volume relative to its 10-day average.
-3. **Target**: 1 if the next day's close is higher than today's, otherwise 0.
-4. **Models** (`src/model.py`): logistic regression, scikit-learn histogram gradient
-   boosting, XGBoost, and an LSTM that reads the last five days of features.
-5. **Scoring**: each model is trained on the first 80% of days and scored on the
-   last 20%. The split is by date, never shuffled, so a model is always tested on
-   days that come after everything it learned from.
-
-## Tests
+Tests:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest              # offline, ~10 seconds (longer the first time)
-.\.venv\Scripts\python.exe -m pytest -m network   # also checks a real download
+.\.venv\Scripts\python.exe -m pytest              # offline, about 2 minutes
+.\.venv\Scripts\python.exe -m pytest -m network   # also checks real downloads
 ```
 
-The tests check, among other things, that no feature changes when future prices are
-altered, that every model scores near 50% on pure noise (a model scored on its own
-training rows would not), and that ticker symbols and dates are rejected unless they
-are well-formed, before any network request or file is made.
+Commands to reproduce each search, and the data each one downloads, are in
+[research/README.md](research/README.md#reproduce).
 
 ## Limits
 
-- Ten hand-picked large companies that all survived to 2023; nothing here says how
-  the models would do on stocks that failed or were delisted.
-- Daily closing prices and volume only. No news, fundamentals, or intraday data.
-- Accuracy only. Trading costs and position sizing are not modelled, and nothing in
-  this repository is investment advice.
+- **Survivors only.** The stocks are companies that were large when the list was
+  written, so all of them survived. That lifts how often they went up, and every
+  model is compared against that same lifted baseline.
+- **The holdout has been used.** Several results have now been scored on
+  2024–October 2026, so only data after October 2026 is fully unseen.
+- **Large stocks only.** Published effects of this kind are usually strongest in
+  small, illiquid stocks, which are not tested here.
+- **Trading costs are estimates** for the stock searches; only the options search
+  measured them, from quoted prices.
+- Nothing in this repository is investment advice.
