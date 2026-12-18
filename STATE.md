@@ -17,9 +17,11 @@ to trade? Four pre-registered searches so far, none confirmed a direction signal
 
 ## Repo state
 
-- Nothing committed. `research/`, `tests/`, `results/research/`, `pytest.ini` are untracked;
-  several tracked files are modified. **The GitHub repo is public**: ask before any push,
-  branch before committing, no AI credit lines in commits.
+- All research work committed locally on branch `research/four-searches` (2026-12-17),
+  **not pushed**; `main` and GitHub still show only the original upload. **The GitHub repo
+  is public**: ask before any push, branch before committing, no AI credit lines in commits.
+- Ruff on the whole tree reports the empty `notebooks/exploration.ipynb` from the original
+  upload; lint the code with `ruff check research tests src main.py`.
 - Tests: `.\.venv\Scripts\python.exe -m pytest` → 504 passed, 3 deselected (network).
   Lint: ruff clean. All 73 injected bugs (mutation runs) caught.
 
