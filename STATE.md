@@ -21,8 +21,8 @@ to trade? Five pre-registered searches so far, none confirmed a signal:
 - Branch `research/four-searches` pushed to GitHub 2026-12-19 at 13ac2d2 (searches 1–4,
   README rewrite). The triage note was stripped from every commit before the push; a local
   copy is in `private/` (ignored via `.git/info/exclude`). `main` still shows only the original
-  upload — merging is the owner's call. **Search 5 (`research/strategies/`, its tests,
-  `results/strategies/`, README/STATE edits) is not yet committed.** The repo is public:
+  upload — merging is the owner's call. Search 5 committed (f02acfa) and pushed on the same
+  branch 2026-12-19. The repo is public:
   ask before any push, no AI credit lines in commits.
 - Ruff on the whole tree reports the empty `notebooks/exploration.ipynb` from the original
   upload; lint the code with `ruff check research tests src main.py`.
