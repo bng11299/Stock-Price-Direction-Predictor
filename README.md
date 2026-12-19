@@ -1,12 +1,13 @@
 # Stock-Price-Direction-Predictor
 
 Can anything predict whether a large US stock will beat the others, well enough to
-trade on? This repository runs four searches for such a signal, each adding a
-different kind of information: past prices, earnings announcements, news
-headlines and option prices. Each search fixed its candidates and pass mark in code
+trade on? This repository runs five searches for such a signal. The first four each
+add a different kind of information: past prices, earnings announcements, news
+headlines and option prices. The fifth tests 56 strategies published on strategy
+websites and in papers, and 2,469 combinations and variants of them. Each search fixed its candidates and pass mark in code
 before seeing any result, and scored them once on data it had not looked at.
 
-**All four came back null.** The best candidates looked real on the years they
+**All five came back null.** The best candidates looked real on the years they
 were chosen on and failed on the years that came after. The one thing that could
 be predicted, how far a stock will move but not which way, is already in option
 prices.
@@ -15,7 +16,7 @@ A null result is only worth something if the search could have found a real
 signal and would not have invented a false one. Most of the code here exists to
 show that it could and would not: see [How the searches were guarded](#how-the-searches-were-guarded).
 
-## The four searches
+## The five searches
 
 143 large US companies, 2005 to October 2026. Candidates were compared on
 2019–2023 (*validation*) and the survivors scored once on 2024–October 2026 (the
@@ -29,6 +30,7 @@ the bar on the holdout was 2.58 or higher, raised as more results were scored on
 | 2 | Earnings announcement times from SEC filings: 18 candidates | Daily model with earnings inputs | +0.78 points, t = 4.3 | +0.18 points, t = 0.8 | Null |
 | 3 | Tone of 407,177 news headlines (FinBERT): 13 candidates | More positive news than the median stock | +0.88 points, t = 2.5 | +0.68 points, t = 2.2 (2022–Nov 2023) | Null, below the bar |
 | 4 | Real option quotes at bid and ask, 90 months: 5 candidates | Sell every straddle (reference) | −10.0% of premium a month, t = −1.9 | −7.7% a month, t = −1.9 | Null, and loses money |
+| 5 | Published strategies (allocation, anomalies, Connors-style, calendar, trend) and combinations: 2,469 trials | Turn of month + Parity + RSI(2)/VIX triple | Alpha −0.4% a year, t = −0.2 (2019–23) | Not run (failed validation) | Null |
 
 What each one showed:
 
@@ -46,6 +48,13 @@ What each one showed:
 4. **Options.** Neither volatility forecast knew anything the option prices did
    not (information t = −0.9 and −1.3). The gap between buying and selling a
    straddle was about 10% of its price, and every strategy lost roughly that.
+5. **Published strategies.** Four scouting models read strategy sites and papers;
+   56 strategies ran at their published settings, with parameter variants, pairs,
+   triples, trend filters and volatility targets. Discovery ran on 2008–2018, a
+   different split from searches 1–4. Nothing cleared the bar after counting the
+   trials. The eight frozen for 2019–2023 all failed, with alpha between −2.5% and
+   +7.8% a year and none above t = 2.05. Several were reproducing the authors' own
+   backtest years and one crash. [research/strategies/RESULTS.md](research/strategies/RESULTS.md).
 
 Taken at face value anyway, the largest unconfirmed edges were 1 to 8 bp a day
 before costs, against an estimated 2.4 to 12 bp a day to trade them. Nothing here
@@ -76,7 +85,7 @@ Full method, numbers and limits for each search: [research/README.md](research/R
   (December 2023 did not, and was dropped). A checksum caught a
   resumed download that had silently lost 75,688 headlines. Option quotes implied
   each day's closing price to within 0.20%.
-- **Tests that are tested.** 504 automated tests. During development, bugs were
+- **Tests that are tested.** 930 automated tests (504 for searches 1–4). During development, bugs were
   injected deliberately to confirm the tests catch them; all 73 were caught.
 
 ## Where it started
@@ -102,7 +111,7 @@ ten stocks, 2010–2023, each scored on its last 700 trading days:
 *Baseline* always predicts the direction that was more common in training. With
 700 test days a coin flip lands between 0.463 and 0.537 about 95% of the time; 38
 of the 40 model scores do, which is what 40 coin flips would produce. That result
-is what prompted the four wider searches above.
+is what prompted the wider searches above.
 
 The models use nine features from each day's price and volume (returns, momentum,
 RSI, range position, volatility, relative volume), are trained on the first 80% of
@@ -115,7 +124,9 @@ so a fresh download can shift the numbers in the third decimal.
 | Path | What it is |
 |---|---|
 | `main.py`, `src/` | The original ten-stock experiment |
-| `research/` | The four searches; [research/README.md](research/README.md) has methods and results |
+| `research/` | Searches 1–4; [research/README.md](research/README.md) has methods and results |
+| `research/strategies/` | Search 5: [PREREG.md](research/strategies/PREREG.md), [RESULTS.md](research/strategies/RESULTS.md), the strategy catalogs and harness |
+| `results/strategies/` | Search 5 trial ledger, frozen list, validation and holdout tables |
 | `results/metrics/`, `results/research/` | Summary results (raw data is downloaded, not stored) |
 | `tests/` | The test suite |
 

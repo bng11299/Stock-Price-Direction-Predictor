@@ -1,0 +1,191 @@
+{
+ "period": [
+  "2008-07-01",
+  "2018-12-31"
+ ],
+ "trials_raw": 2356,
+ "trials_effective": 26,
+ "sr0_eff": 0.2640977007147933,
+ "frozen": [
+  {
+   "trial": 1770,
+   "family": "combo",
+   "stage": "triple_invvol",
+   "dsr_eff": 0.9492767983826267,
+   "passed_bar": false,
+   "recipe": {
+    "kind": "blend",
+    "parts": [
+     {
+      "kind": "base",
+      "params": {
+       "days": 252,
+       "long_short": false,
+       "q": 0.2
+      },
+      "spec": "LOW_VOL"
+     },
+     {
+      "kind": "base",
+      "params": {
+       "breadth": 1,
+       "risk_off": [
+        "SHY",
+        "IEF",
+        "LQD"
+       ],
+       "risk_on": [
+        "SPY",
+        "EFA",
+        "EEM",
+        "AGG"
+       ],
+       "top": 2
+      },
+      "spec": "VAA-G4-T2"
+     },
+     {
+      "kind": "base",
+      "params": {
+       "asset": "SPY",
+       "mode": "target",
+       "target_vol": 0.15,
+       "window": 21
+      },
+      "spec": "VolManaged"
+     }
+    ],
+    "weights": "invvol"
+   }
+  },
+  {
+   "trial": 2244,
+   "family": "anomaly",
+   "stage": "vol_target",
+   "dsr_eff": 0.749600399440477,
+   "passed_bar": false,
+   "recipe": {
+    "kind": "voltarget",
+    "part": {
+     "kind": "base",
+     "params": {
+      "days": 252,
+      "long_short": false,
+      "q": 0.2
+     },
+     "spec": "LOW_VOL"
+    },
+    "target": 0.1
+   }
+  },
+  {
+   "trial": 299,
+   "family": "taa",
+   "stage": "permutation",
+   "dsr_eff": 0.6116072442578742,
+   "passed_bar": false,
+   "recipe": {
+    "kind": "base",
+    "params": {
+     "breadth": 1,
+     "risk_off": [
+      "SHY",
+      "IEF",
+      "LQD"
+     ],
+     "risk_on": [
+      "SPY",
+      "EFA",
+      "EEM",
+      "AGG"
+     ],
+     "top": 3
+    },
+    "spec": "VAA-G4-T2"
+   }
+  },
+  {
+   "trial": 316,
+   "family": "mean_reversion",
+   "stage": "permutation",
+   "dsr_eff": 0.5197388949594607,
+   "passed_bar": false,
+   "recipe": {
+    "kind": "base",
+    "params": {
+     "asset": "SPY",
+     "entry": -90,
+     "exit_wr": -30,
+     "n": 3
+    },
+    "spec": "WilliamsR2"
+   }
+  },
+  {
+   "trial": 313,
+   "family": "volatility",
+   "stage": "permutation",
+   "dsr_eff": 0.35901017540000446,
+   "passed_bar": false,
+   "recipe": {
+    "kind": "base",
+    "params": {
+     "asset": "QQQ",
+     "mode": "target",
+     "target_vol": 0.15,
+     "window": 21
+    },
+    "spec": "VolManaged"
+   }
+  },
+  {
+   "trial": 2279,
+   "family": "calendar",
+   "stage": "regime_filter",
+   "dsr_eff": 0.3455482849461823,
+   "passed_bar": false,
+   "recipe": {
+    "kind": "regime",
+    "part": {
+     "kind": "base",
+     "params": {
+      "asset": "SPY",
+      "end_month": 4,
+      "start_month": 11
+     },
+     "spec": "SellInMay"
+    }
+   }
+  },
+  {
+   "trial": 282,
+   "family": "trend",
+   "stage": "permutation",
+   "dsr_eff": 0.30401275368373315,
+   "passed_bar": false,
+   "recipe": {
+    "kind": "base",
+    "params": {
+     "asset": "QQQ",
+     "months": 12
+    },
+    "spec": "TSMOM"
+   }
+  },
+  {
+   "trial": 41,
+   "family": "breakout",
+   "stage": "permutation",
+   "dsr_eff": 0.12499839395671347,
+   "passed_bar": false,
+   "recipe": {
+    "kind": "base",
+    "params": {
+     "asset": "SPY",
+     "n": 55
+    },
+    "spec": "Breakout9"
+   }
+  }
+ ]
+}

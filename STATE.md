@@ -1,12 +1,12 @@
 # STATE — Stock-Price-Direction-Predictor
 
-Updated 2026-12-17. One writer at a time; current state only. Details live in
+Updated 2026-12-19. One writer at a time; current state only. Details live in
 `research/README.md`; read the section you need, not the whole file.
 
 ## Where it stands
 
 Question: can anything predict whether a large US stock goes up or down, well enough
-to trade? Four pre-registered searches so far, none confirmed a direction signal:
+to trade? Five pre-registered searches so far, none confirmed a signal:
 
 | Search | Code | Result |
 |---|---|---|
@@ -14,16 +14,22 @@ to trade? Four pre-registered searches so far, none confirmed a direction signal
 | 2. Earnings drift (SEC dates) | `run_events.py` | Drift real in 2006–09 (~+0.14% next day), gone by 2019–23. |
 | 3. Headline tone (FNSPID + FinBERT, 407k headlines) | `run_news.py` | 50.5% / 50.7%, edge t = 2.15 on test, under the 2.58 bar; ~1 bp a trade before costs. |
 | 4. Options: straddles priced at bid/ask (DoltHub quotes, 2019–Oct 2026) | `run_options.py` | Volatility forecast already in option prices (info t −0.9, −1.3). Every strategy lost 8–10% of premium a month after the ~10% bid-ask gap; sell_all holdout −7.7%/month, t −1.9. |
+| 5. Published strategies + combinations (56 strategies from 4 scout reports, 2,469 trials) | `research/strategies/run_*.py`; write-up `research/strategies/RESULTS.md` | Discovery 2008–18: none passed the deflated bar (best 0.944). Validation 2019–23: 0 of 8 frozen passed (best vol-managed QQQ t 2.05, daily t 1.45). Holdout (labelled, none passed): all three negative alpha. |
 
 ## Repo state
 
-- All research work committed locally on branch `research/four-searches` (2026-12-17),
-  **not pushed**; `main` and GitHub still show only the original upload. **The GitHub repo
-  is public**: ask before any push, branch before committing, no AI credit lines in commits.
+- Branch `research/four-searches` pushed to GitHub 2026-12-19 at 13ac2d2 (searches 1–4,
+  README rewrite). The triage note was stripped from every commit before the push; a local
+  copy is in `private/` (ignored via `.git/info/exclude`). `main` still shows only the original
+  upload — merging is the owner's call. **Search 5 (`research/strategies/`, its tests,
+  `results/strategies/`, README/STATE edits) is not yet committed.** The repo is public:
+  ask before any push, no AI credit lines in commits.
 - Ruff on the whole tree reports the empty `notebooks/exploration.ipynb` from the original
   upload; lint the code with `ruff check research tests src main.py`.
-- Tests: `.\.venv\Scripts\python.exe -m pytest` → 504 passed, 3 deselected (network).
-  Lint: ruff clean. All 73 injected bugs (mutation runs) caught.
+- Tests: `.\.venv\Scripts\python.exe -m pytest` → 930 passed, 3 deselected (network).
+  Lint: ruff clean. All 73 injected bugs (mutation runs, searches 1–4) caught; search 5
+  had no mutation run — its leak checks are perturbation tests plus an Opus code audit.
+- ETF prices for search 5: `data/raw/etf_prices.csv.gz` (25 ETFs, ^VIX, ^IRX, 2005–Oct 2026).
 
 ## Method every search follows (keep it)
 
@@ -47,8 +53,10 @@ The reviewer's power runs **also saw 2024–Oct 2026** for residual reversal, pr
 BAB, VIX rebound, vol-managed SPY, residual momentum, low-beta and turn of month — for
 those, only months after Oct 2026 are unseen. Shortlisted tests on untouched data:
 cosine "Lazy Prices", 8-K governance events (count gate first), merger arbitrage.
-**Open decision for the owner:** keep the options search below as search 5, or replace it
-with cosine Lazy Prices; and whether to commit and push the research code (repo is public).
+**Open decision for the owner:** the published-strategy search took the number 5 (2026-12-19);
+the options-as-direction idea below is now a candidate search 6, alongside cosine Lazy Prices.
+Search 5 also used 2024–Oct 2026 for three more strategies (vol-managed QQQ, TSMOM QQQ,
+9-day breakout).
 
 ## Data on disk (gitignored)
 
@@ -61,7 +69,7 @@ with cosine Lazy Prices; and whether to commit and push the research code (repo 
   `monthly_t`, `bootstrap_p`.
 - News headlines + tones, SEC earnings dates, Yahoo prices: see `research/README.md`.
 
-## Next: fifth search — option prices as a *direction* signal
+## Candidate next search — option prices as a *direction* signal
 
 Chosen 2026-11-17. Predict next-month stock returns (not option P&L) from option quotes:
 

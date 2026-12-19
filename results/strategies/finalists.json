@@ -1,0 +1,52 @@
+[
+ {
+  "trial": 313,
+  "family": "volatility",
+  "stage": "permutation",
+  "dsr_eff": 0.4021289578109674,
+  "passed_bar": false,
+  "recipe": {
+   "kind": "base",
+   "params": {
+    "asset": "QQQ",
+    "mode": "target",
+    "target_vol": 0.15,
+    "window": 21
+   },
+   "spec": "VolManaged"
+  },
+  "why": "best by validation t (none passed)"
+ },
+ {
+  "trial": 282,
+  "family": "trend",
+  "stage": "permutation",
+  "dsr_eff": 0.3459089535020298,
+  "passed_bar": false,
+  "recipe": {
+   "kind": "base",
+   "params": {
+    "asset": "QQQ",
+    "months": 12
+   },
+   "spec": "TSMOM"
+  },
+  "why": "best by validation t (none passed)"
+ },
+ {
+  "trial": 41,
+  "family": "breakout",
+  "stage": "permutation",
+  "dsr_eff": 0.1492092374002203,
+  "passed_bar": false,
+  "recipe": {
+   "kind": "base",
+   "params": {
+    "asset": "SPY",
+    "n": 55
+   },
+   "spec": "Breakout9"
+  },
+  "why": "best by validation t (none passed)"
+ }
+]
