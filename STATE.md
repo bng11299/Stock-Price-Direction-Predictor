@@ -1,12 +1,12 @@
 # STATE — Stock-Price-Direction-Predictor
 
-Updated 2026-12-19. One writer at a time; current state only. Details live in
+Updated 2026-12-20. One writer at a time; current state only. Details live in
 `research/README.md`; read the section you need, not the whole file.
 
 ## Where it stands
 
 Question: can anything predict whether a large US stock goes up or down, well enough
-to trade? Five pre-registered searches so far, none confirmed a signal:
+to trade? Six pre-registered searches so far, none confirmed a signal:
 
 | Search | Code | Result |
 |---|---|---|
@@ -15,6 +15,7 @@ to trade? Five pre-registered searches so far, none confirmed a signal:
 | 3. Headline tone (FNSPID + FinBERT, 407k headlines) | `run_news.py` | 50.5% / 50.7%, edge t = 2.15 on test, under the 2.58 bar; ~1 bp a trade before costs. |
 | 4. Options: straddles priced at bid/ask (DoltHub quotes, 2019–Oct 2026) | `run_options.py` | Volatility forecast already in option prices (info t −0.9, −1.3). Every strategy lost 8–10% of premium a month after the ~10% bid-ask gap; sell_all holdout −7.7%/month, t −1.9. |
 | 5. Published strategies + combinations (56 strategies from 4 scout reports, 2,469 trials) | `research/strategies/run_*.py`; write-up `research/strategies/RESULTS.md` | Discovery 2008–18: none passed the deflated bar (best 0.944). Validation 2019–23: 0 of 8 frozen passed (best vol-managed QQQ t 2.05, daily t 1.45). Holdout (labelled, none passed): all three negative alpha. |
+| 6. News as a credibility filter on search 1's model (headlines, earnings days, tone) | `research/run_news_filter.py`; doc `research/NEWS_FILTER.md` | News days not less predictable (difference t 0.09 on 2019–21, −0.79 on 2022–23). Reference filter C2 lift t 0.68, then −0.41. Tone switch worse (t −2.6). Holdout not run (C3 never qualified). |
 
 ## Repo state
 
@@ -22,11 +23,11 @@ to trade? Five pre-registered searches so far, none confirmed a signal:
   README rewrite). The triage note was stripped from every commit before the push; a local
   copy is in `private/` (ignored via `.git/info/exclude`). `main` still shows only the original
   upload — merging is the owner's call. Search 5 committed (f02acfa) and pushed on the same
-  branch 2026-12-19. The repo is public:
+  branch 2026-12-19. Search 6 (news filter) committed and pushed 2026-12-20. The repo is public:
   ask before any push, no AI credit lines in commits.
 - Ruff on the whole tree reports the empty `notebooks/exploration.ipynb` from the original
   upload; lint the code with `ruff check research tests src main.py`.
-- Tests: `.\.venv\Scripts\python.exe -m pytest` → 930 passed, 3 deselected (network).
+- Tests: `.\.venv\Scripts\python.exe -m pytest` → 944 passed, 3 deselected (network).
   Lint: ruff clean. All 73 injected bugs (mutation runs, searches 1–4) caught; search 5
   had no mutation run — its leak checks are perturbation tests plus an Opus code audit.
 - ETF prices for search 5: `data/raw/etf_prices.csv.gz` (25 ETFs, ^VIX, ^IRX, 2005–Oct 2026).

@@ -1,0 +1,4 @@
+2026-12-19T21:10:17Z before search 6 choose run
+e5c0752c0793a4e94b42a7b6a706ca9432a4cfa2cb2b214ed0e08053468b4a50 *research/news_filter.py
+4d34f47341afdf50b738fbb79b91532cc688f1f9267bfd2af44b4ec5d5dc176d *research/run_news_filter.py
+7559d15a71484ed7f6a43d968ad6e43feb0512ebb279afead8383026fcf13607 *research/NEWS_FILTER.md
